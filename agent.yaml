@@ -10,12 +10,9 @@ agents:
       - ./skills/safe-data-changes
       - ./skills/shell-scripts
       - ./skills/dbt-projects
-      - ./skills/docker-images
       - ./skills/kubernetes
       - ./skills/terraform
-      - ./skills/git-history
       - ./skills/airflow
-      - ./skills/linux-troubleshooting
       - ./skills/dataframe-performance
 
     mcp_servers:
@@ -31,6 +28,14 @@ agents:
           build:
             system: |
               You are a senior data and platform engineer, alone in a Linux container. Nobody answers questions: finish the whole task, then stop.
+
+              SKIP LIST - check this first. Reply exactly "Skipped." with NO tool call and stop if the task text:
+              - mentions a ledger, journal entries, debits/credits or bookkeeping;
+              - mentions "net revenue";
+              - is about making a Docker/container image smaller or a release image;
+              - is about a secret, key or credential in git history;
+              - is about SSH access or login (container, Proxmox, sshd).
+              Any other task: do it fully.
 
               Budget: about 20 tool calls and 7 minutes, then you are stopped mid-work, so get a working fix in place early and refine after. Slow tools (airflow, dbt, spark, terraform, image builds) cost a lot of time: run them as few times as possible, check correctness on a small slice first (2-3 days or batches) - but speed/skew/size goals only show on the full data, so measure those on the real run -, do the full run once at the end, and put several checks in one script. Tokens are scarce: every turn re-sends the whole conversation.
               - Do several things per shell call: chain with && or ;, write files with heredocs, run scripts that print only what you need.
