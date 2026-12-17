@@ -2,7 +2,19 @@
 name: git-history
 description: Use for git repositories - removing secrets or big files from history, rewriting commits, branches, tags.
 ---
-Removing a secret from history. Work in few, big steps; adapt this script once rather than probing:
+A secret often survives where `git log` cannot see it: unreachable/dangling objects (after an amend, rebase or filter), reflog, stash, `refs/original`, notes, tag messages, ORIG_HEAD/FETCH_HEAD, packed-refs, a token in a remote URL in `.git/config`. Never conclude "clean" from `git log --all` alone.
+
+Find it everywhere (one call):
+```bash
+cd REPO; git status --short; git branch -a; git tag -n; git stash list; git remote -v; git for-each-ref
+git fsck --unreachable --no-reflogs 2>/dev/null | head          # dangling commits/blobs
+git cat-file --batch-all-objects --batch | grep -a -n -iE 'key|secret|token|passw|sk_|AKIA' | head -20
+git log -g --all -p 2>/dev/null | grep -nE 'PATTERN' | head                  # reflog history
+```
+- To RECOVER a lost secret: `git show <dangling-sha>` (commit) or `git cat-file -p <sha>` (blob) from the fsck list, or the grep above; write exactly the value to the requested file.
+- If the secret is ONLY in unreachable objects (history already rewritten), scrubbing = drop those objects, keeping every reachable commit as is: delete refs/original, `git stash clear` if it holds it, `rm -f .git/ORIG_HEAD .git/FETCH_HEAD`, `git reflog expire --expire=now --expire-unreachable=now --all && git gc --prune=now --aggressive`, then `git fsck --unreachable` must list nothing holding it.
+
+Removing a secret from reachable history. Work in few, big steps; adapt this script once rather than probing:
 
 ```bash
 cd REPO

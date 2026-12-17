@@ -8,5 +8,6 @@ Secrets:
 
 Small images:
 - Multi-stage: build/compile/install in a builder, copy only the runtime artefacts (venv, wheel, binary) into a slim/alpine/distroless base.
+- Final stage: never `COPY . .`. Copy explicitly only what runs (package dir, runtime data/templates/config the code opens - grep the code for open()/paths), or write a .dockerignore that excludes .git, tests, docs, samples, caches, `*-dev.txt`/dev requirements, build files. Then list the final image's files and remove anything not needed at run time.
 - `pip install --no-cache-dir`, `apt-get install --no-install-recommends ... && rm -rf /var/lib/apt/lists/*` in the same RUN; no compilers, tests, docs, .git in the final stage; a `.dockerignore`.
 - The image must still behave the same: same entrypoint/cmd, user, workdir, env, exposed ports, and the app runs. Compare the output of the old and new image, and their sizes.

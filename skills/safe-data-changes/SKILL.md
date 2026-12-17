@@ -15,6 +15,6 @@ Outputs:
 - Handle empty input: missing partition/folder, zero rows -> same header, no crash.
 - Keep columns, order, header, formatting byte-identical unless told otherwise; diff old vs new output.
 
-Performance: read only what is needed (the one partition/path for the date, column pruning, filter pushdown with a `hive_partitioning`/glob filter); time before/after with `time`.
+Performance: read only what is needed (the partition/path for the date - for a local-time day also the neighbouring UTC dates -, column pruning, filter pushdown with a `hive_partitioning`/glob filter); time before/after with `time`.
 
 Verify: run the real command for several arguments (an old month, a closed/empty day, twice in a row) and check counts/duplicates against the source.
