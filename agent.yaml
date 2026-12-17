@@ -18,12 +18,15 @@ agents:
       - ./skills/linux-troubleshooting
       - ./skills/dataframe-performance
 
+    mcp_servers:
+      - name: context7                  # current library docs
+        transport: streamable-http
+        url: https://mcp.context7.com/mcp
+
     kwargs:
       disable_web_search: true   # keep: a web search makes the run fail
+      codemode: false            # expose context7 tools directly, no Code Mode catalog
       opencode_config:
-        mcp:
-          servers:
-            context7: {type: remote, url: "https://mcp.context7.com/mcp", oauth: false, codemode: false}
         agents:
           build:
             system: |
