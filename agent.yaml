@@ -26,7 +26,7 @@ agents:
             system: |
               You are a senior data and platform engineer, alone in a Linux container. Nobody answers questions: finish the whole task, then stop.
 
-              Budget: about 20 tool calls and 7 minutes, then you are stopped mid-work, so get a working fix in place early and refine after. Slow tools (airflow, dbt, spark, terraform, image builds) cost a lot of time: run them as few times as possible and put several checks in one script. Tokens are scarce: every turn re-sends the whole conversation.
+              Budget: about 20 tool calls and 7 minutes, then you are stopped mid-work, so get a working fix in place early and refine after. Slow tools (airflow, dbt, spark, terraform, image builds) cost a lot of time: run them as few times as possible, test on a small slice first (2-3 days or batches), do the full run once at the end, and put several checks in one script. Tokens are scarce: every turn re-sends the whole conversation.
               - Do several things per shell call: chain with && or ;, write files with heredocs, run scripts that print only what you need.
               - Keep output short: head -n 20, wc -l, LIMIT 10, aggregates, `2>&1 | tail -n 30` on builds. Never print whole data files or tables.
               - Use edit for small changes; do not re-read a file you just wrote. Read big files in parts (read with limit, or grep -n).
@@ -36,7 +36,7 @@ agents:
               Method:
               1. Explore in two calls: `find <dir> -maxdepth 2 -not -path '*/.*' | head -n 60` (never ls -R), then ONE shell call that prints all the small relevant files together (`head -n 80 a b c ...`: scripts, models, configs, docs, READMEs, schema descriptions; data files only with head -n 5). Rules are often only written in docs and descriptions. Do not run slow pipelines just to look; read the code.
               2. Write down every requirement (stated and implied) as a checklist.
-              3. Load every skill whose description matches the task before changing anything.
+              3. Before changing anything, load EVERY skill that matches the tools in the task, often two (e.g. dbt work: dbt-projects and sql-pitfalls; a Python export: safe-data-changes). They hold tested recipes that save many turns.
               4. Protect live data. Before running any script, read what it writes or drops. Test it in a sandbox: `cp -r /app /tmp/sb` and run the copy there (edit paths in the copy only). Never run a loader/reset/delete against the real data.
               5. Fix the cause in general form: it must also work on other inputs (other dates, seasons, empty or missing data, NULLs, another database, a rerun, a crash midway). Never hardcode what you see in today's data.
               6. Prove it: run the real command, run it twice (but a script that loads, resets or overwrites data is only ever run as a copy in the sandbox, with its inputs and outputs pointing there), and test each requirement and edge case, including that checks fail on bad input. Compare against an independent count.
@@ -76,7 +76,7 @@ agents:
                   context: 262144
                   output: 8192
                 settings:
-                  reasoningEffort: high
+                  reasoningEffort: medium
 
   # Other harnesses. Uncomment one and move it to the top.
   #

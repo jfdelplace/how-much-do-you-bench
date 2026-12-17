@@ -9,6 +9,23 @@ description: Use for dbt projects - models, incremental models, snapshots/SCD2 h
   then a bash script: for each rule: restore raw files, apply one breakage (sed/echo >> csv), `dbt build -q --project-dir /tmp/sb --profiles-dir /tmp/sb >/dev/null 2>&1 && echo "MISSED rule" || echo "caught rule"`.
 - Incremental models: `is_incremental()` filter must use a load/ingest watermark, not a business timestamp; set `unique_key` so reloaded rows merge instead of duplicating. Compare the table with a full refresh (`dbt build --full-refresh`) and with the raw source (count, distinct keys, latest values).
 - Keep `dbt build` output short, always: `dbt build -q 2>&1 | tail -n 20` (only errors/failures are printed).
-- SCD type 2 / history: prefer `dbt snapshot` (strategy timestamp with `updated_at`, or check with `check_cols`, `unique_key`) if it fits the ask; by hand: one row per key version with valid_from, valid_to (NULL or far future for current, half-open), is_current; a new version only when tracked columns change; exactly one current row per key; no gaps/overlaps. Test it by loading a change, re-running (no new rows when nothing changed) and loading a deletion if asked.
+- SCD type 2 / history: use a dbt SNAPSHOT, do not hand-write merge logic (it costs many slow replays). Recipe (dbt >= 1.9, check `dbt --version`):
+  `snapshots/x_snapshot.yml`:
+  ```yaml
+  snapshots:
+    - name: customer_snapshot
+      relation: ref('stg_customers')        # the model/source holding the latest extract
+      config:
+        strategy: check                     # new version only when these columns change
+        unique_key: customer_id
+        check_cols: [name, email, tier, city]   # exactly the tracked attributes (NULL-safe)
+        updated_at: load_date               # version dates = the load date, not the run time
+        snapshot_meta_column_names: {dbt_valid_from: valid_from, dbt_valid_to: valid_to}
+        hard_deletes: ignore                # or invalidate / new_record if deletions must close a version
+  ```
+  Then the dimension is a plain view on it: `select customer_id, name, ..., cast(valid_from as date) as valid_from, cast(valid_to as date) as valid_to, valid_to is null as is_current from {{ ref('customer_snapshot') }}`.
+  - The run scripts must execute it: `dbt build` (runs snapshots in DAG order) or `dbt snapshot` before `dbt run`. A rebuild "from scratch" must drop the snapshot table/db first (snapshots ignore --full-refresh).
+  - Re-running the same day adds nothing; current rows have valid_to NULL (set `dbt_valid_to_current` only if asked). On dbt < 1.9 use the `{% snapshot %}` Jinja block in snapshots/*.sql with the same configs (no meta rename: alias dbt_valid_from in the view).
+  - Check: one replay, then `select customer_id, count(*) filter (where valid_to is null) c from dim group by 1 having c <> 1` and the versions of 2-3 customers.
 - Business-rule tests (ledgers, accounting): a singular test per rule returning violating rows, e.g. per entry `sum(debit) = sum(credit)`, balances never negative if required, every row references an existing account. Mind NULLs and rounding (compare `round(x, 2)`).
 - Work fast: `dbt build --select model+ -q` and `dbt test --select x` instead of full builds; each dbt call costs a turn.
