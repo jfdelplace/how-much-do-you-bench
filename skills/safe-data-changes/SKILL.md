@@ -1,6 +1,6 @@
 ---
 name: safe-data-changes
-description: Use when a task changes live data, migrates a table, rewrites/export files, or fixes a pipeline or script that produces outputs (Python, DuckDB, CSV, exports, reports).
+description: Use for Python/DuckDB/CSV work - migrating a live table, fixing scripts that write exports, reports or files, making jobs idempotent or faster.
 ---
 Live data first:
 - Copy the database/files before changing them (`cp db db.bak`). Do experiments on a copy.

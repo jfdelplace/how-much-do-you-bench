@@ -1,0 +1,48 @@
+schema_version = "1.3"
+# The dbt project as the agent left it, plus the warehouse it built.
+artifacts = [
+  { source = "/app", exclude = [".git"] },
+]
+
+[task]
+name = "hackathon-sim/ledger-rule-tests"
+description = "Add dbt tests that enforce the booking rules of a double-entry ledger"
+authors = []
+keywords = ["dbt", "duckdb", "data-tests", "accounting", "data-engineering"]
+
+[metadata]
+category = "data-engineering"
+difficulty_explanation = """
+The ticket names the rule that hurt, an unbalanced entry. The other rules are
+in column descriptions and in docs/ledger_rules.md, which the ticket only points
+to. Balance is the trap: the export holds float noise (0.1 + 0.2 against 0.3),
+so an exact comparison of sums fails on today's good data, while a tolerance
+that is too wide misses an entry that is one cent off. An entry with only
+debit lines, a NULL amount (passes `amount > 0`, and sum() ignores it), an
+empty currency or side (accepted_values and count(distinct) let NULL through),
+and a line dated on the first or last day of a period (inclusive bounds) all
+need their own care. Values that are allowed but absent today (equity accounts,
+GBP, an amount of 0.01, a period that opens next month) break tests fitted to
+today's files. Breaking a copy of the data once per rule shows every miss.
+"""
+
+[verifier]
+timeout_sec = 300.0
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 420.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 2
+memory_mb = 4096
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: raw
+    meta:
+      external_location: "read_csv('/app/ledger/raw/{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: accounts
+      - name: periods
+      - name: journal_lines

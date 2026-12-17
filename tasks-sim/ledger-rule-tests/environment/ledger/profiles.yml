@@ -1,0 +1,7 @@
+ledger:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: /app/ledger.duckdb
+      threads: 2

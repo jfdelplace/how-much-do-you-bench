@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: journal
+  namespace: ledger
+spec:
+  clusterIP: None
+  selector:
+    app: journal
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: journal
+  namespace: ledger
+spec:
+  serviceName: journal
+  replicas: 2
+  selector:
+    matchLabels:
+      app: journal
+  template:
+    metadata:
+      labels:
+        app: journal
+    spec:
+      containers:
+        - name: journal
+          image: registry.example.com/ledger/journal:3.4.0
+          ports:
+            - containerPort: 5432
+          env:
+            - name: FLUSH_INTERVAL
+              value: "30s"
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/journal
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 5Gi

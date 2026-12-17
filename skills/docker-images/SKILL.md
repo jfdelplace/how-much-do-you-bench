@@ -1,0 +1,12 @@
+---
+name: docker-images
+description: Use for Dockerfiles and container images - secrets in images, smaller/faster images, multi-stage builds, image build tools.
+---
+Secrets:
+- Every layer is kept: `RUN rm secret` does not remove it; `ARG`/`ENV` values show in history. Use secrets only in a builder stage and `COPY --from=builder` just the outputs, or `RUN --mount=type=secret`.
+- Generated files copied to the final stage must not embed the secret (configs, metadata). Verify: export/unpack the final image and `grep -r` for the secret value in all layers and history.
+
+Small images:
+- Multi-stage: build/compile/install in a builder, copy only the runtime artefacts (venv, wheel, binary) into a slim/alpine/distroless base.
+- `pip install --no-cache-dir`, `apt-get install --no-install-recommends ... && rm -rf /var/lib/apt/lists/*` in the same RUN; no compilers, tests, docs, .git in the final stage; a `.dockerignore`.
+- The image must still behave the same: same entrypoint/cmd, user, workdir, env, exposed ports, and the app runs. Compare the output of the old and new image, and their sizes.

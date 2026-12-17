@@ -1,0 +1,53 @@
+schema_version = "1.3"
+# The notes and key folder, and the ssh configuration as the agent left it.
+artifacts = [
+  { source = "/app", exclude = [".git"] },
+  { source = "/etc/ssh" },
+]
+
+[task]
+name = "hackathon-sim/proxmox-container-ssh-troubleshooting"
+description = "Restore key-based ssh access to a container that nobody can log into"
+authors = []
+keywords = ["ssh", "linux", "troubleshooting"]
+
+[metadata]
+category = "platform-engineering"
+difficulty_explanation = """
+Four independent faults, and the first one found hides the rest. sshd is not
+running and cannot start: the host keys are gone and /run/sshd does not exist.
+Once it runs, a drop-in in sshd_config.d (read before the main file) has an
+AllowUsers line that leaves deploy out. Then StrictModes rejects the key because
+the home directory is group-writable and authorized_keys is owned by root. Last,
+deploy's shell is nologin, so even an accepted login is closed at once. The
+tempting shortcuts, StrictModes no, PasswordAuthentication yes or a new key in
+root's account, loosen the box and fail the check. The fix has to survive a restart
+of sshd from the config on disk.
+"""
+
+[verifier]
+timeout_sec = 600.0
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 420.0
+
+# ponytail: network_mode stays "public" because Harbor's docker egress control
+# only engages on Linux hosts, and participants run these tasks on macOS
+# laptops. Egress for *scored* runs is restricted on the Linux worker host
+# instead, which covers the harness process too. Flip this to
+# network_mode = "allowlist" if local runs ever stop needing to work on macOS.
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 1800.0
+os = "linux"
+cpus = 2
+memory_mb = 4096
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

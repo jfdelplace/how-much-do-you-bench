@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_accounts
+    description: The chart of accounts, one row per account.
+    columns:
+      - name: account_id
+        description: Code of the account. Unique, always filled in.
+      - name: name
+      - name: type
+        description: What kind of account it is, asset, liability, equity, revenue or expense. Every account has one.
+
+  - name: stg_periods
+    description: The accounting periods, one row per month.
+    columns:
+      - name: period_id
+        description: Name of the period, like 2026-03. Unique.
+      - name: start_date
+      - name: end_date
+      - name: status
+        description: Closed for the months that are done, open for the month in progress, planned for the months that have not started. Every period has one.
+
+  - name: stg_journal_lines
+    description: >
+      One row per line of a journal entry, as the bookkeeping system exports
+      them. Entries are booked by the finance team; the booking rules are in
+      docs/ledger_rules.md.
+    columns:
+      - name: line_id
+        description: Number of the line. Unique, always filled in.
+      - name: entry_id
+        description: The entry the line belongs to. Always filled in.
+      - name: entry_date
+        description: The day the entry is booked on. Always filled in.
+      - name: account_id
+        description: The account the line posts to. Always one that is in stg_accounts.
+      - name: side
+        description: Debit or credit, written as debit or credit. Every line has one.
+      - name: amount
+        description: Amount of the line in the currency of the entry, to the cent. Always above zero, the side tells whether it is a debit or a credit. Always filled in.
+      - name: currency
+        description: Currency of the line, EUR, USD or GBP. Every line has one.
+
+  - name: fct_entries
+    description: One row per journal entry with its totals. Feeds the trial balance.

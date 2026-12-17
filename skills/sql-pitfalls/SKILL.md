@@ -13,6 +13,7 @@ Check each of these against the query; each one silently gives plausible wrong n
 - Timestamps: know the zone of the stored value. Convert per row to the local zone of the entity (`(ts AT TIME ZONE 'UTC') AT TIME ZONE tz` / timezone(), or Python `zoneinfo`), never a fixed hour offset: DST changes it twice a year.
 - Dedup to "latest per key": `qualify row_number() over (partition by key order by updated desc, tiebreak) = 1`.
 - Incremental loads: the watermark must be a property of the load (ingested_at / batch), not of the business row (updated_at), or late rows are skipped.
+- Revenue/net amounts: aggregate each fact table to the target grain BEFORE joining (orders x refunds x payments fan out and double count). Net = gross - refunds - discounts per the docs; cancelled/test rows excluded only if the docs say so; currency converted at the rate of the transaction date.
 - Rounding money: round once at the end; compare to the cent.
 
 Verify: compute the expected number a second, independent way (e.g. a plain Python/SQL count on the raw rows) and compare. Check row counts before/after each join. Build tiny edge-case rows (NULL key, boundary day, duplicate) in a temp table or a copy of the db and check them.

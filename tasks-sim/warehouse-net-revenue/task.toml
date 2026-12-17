@@ -1,0 +1,50 @@
+schema_version = "1.3"
+# The edited report.sql and its output. The database is fixture data.
+artifacts = [
+  { source = "/app", exclude = [".git", "warehouse.duckdb"] },
+]
+
+[task]
+name = "hackathon-sim/warehouse-net-revenue"
+description = "Fix a net revenue report that double counts and ignores the metric definition"
+authors = []
+keywords = ["duckdb", "sql", "metrics", "data-engineering"]
+
+[metadata]
+category = "data-engineering"
+difficulty_explanation = """
+The report joins orders to order_lines and refunds in one go, so an order with
+three lines and two refunds counts six times: revenue and the order count are
+inflated, and refunds are repeated per line. The rules are in docs/metrics.md,
+not in the ticket: cancelled orders and orders of internal (test) customers do
+not count; a blank discount means no discount, and a NULL turns the whole line
+into NULL if it is multiplied through; a refund reduces the month of the
+order, not the month of the refund (many refunds land a month later), and
+partial refunds are amounts, not whole orders; amounts are converted to euro at
+the rate of the order day, and the rate table has no weekend rows (needs the
+last rate on or before the day) and no row for EUR (an inner join drops euro
+orders). The verifier recomputes everything by hand and runs the report on this
+warehouse and on a second one with other data, an extra channel and an extra
+currency, so hardcoded lists and cancelled-only fixes fail.
+"""
+
+[verifier]
+timeout_sec = 180.0
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 420.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 2
+memory_mb = 4096
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]
