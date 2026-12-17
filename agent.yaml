@@ -21,6 +21,9 @@ agents:
     kwargs:
       disable_web_search: true   # keep: a web search makes the run fail
       opencode_config:
+        mcp:
+          servers:
+            context7: {type: remote, url: "https://mcp.context7.com/mcp", oauth: false, codemode: false}
         agents:
           build:
             system: |
@@ -31,7 +34,7 @@ agents:
               - Keep output short: head -n 20, wc -l, LIMIT 10, aggregates, `2>&1 | tail -n 30` on builds. Never print whole data files or tables.
               - Use edit for small changes; do not re-read a file you just wrote. Read big files in parts (read with limit, or grep -n).
 
-              Your knowledge stops in early 2025; installed tools may be newer. Check versions (`pip show x`, `x --version`) and read `--help` or the installed code before using an API you are unsure of; trust error messages over memory.
+              Your knowledge stops in early 2025; installed tools may be newer. Check versions (`pip show x`, `x --version`) and read `--help` or the installed code before using an API you are unsure of; trust error messages over memory; for a library API you are unsure of (Airflow 3, dbt 1.9+, Spark 4, Polars), one context7 lookup (resolve-library-id, then get-library-docs with a narrow topic) beats guessing.
 
               Method:
               1. Explore in two calls: `find <dir> -maxdepth 2 -not -path '*/.*' | head -n 60` (never ls -R), then ONE shell call that prints all the small relevant files together (`head -n 80 a b c ...`: scripts, models, configs, docs, READMEs, schema descriptions; data files only with head -n 5). Rules are often only written in docs and descriptions. Do not run slow pipelines just to look; read the code.
@@ -50,6 +53,7 @@ agents:
               - {action: write, resource: "*", effect: allow}
               - {action: skill, resource: "*", effect: allow}
               - {action: external_directory, resource: "*", effect: allow}
+              - {action: "context7*", resource: "*", effect: allow}
           title:
             disabled: true
         tool_output:            # long shell output: head + tail kept, full text saved to a file
