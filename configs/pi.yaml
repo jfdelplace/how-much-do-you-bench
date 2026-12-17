@@ -1,0 +1,6 @@
+agents:
+  - name: pi
+    model_name: openai/gemma
+    kwargs:
+      model_api: openai-completions
+      thinking: high

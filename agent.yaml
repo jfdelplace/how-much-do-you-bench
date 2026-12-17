@@ -5,28 +5,48 @@ agents:
   - name: opencode-v2
     model_name: gateway/gemma
 
-    # 2. Skills: folders with a SKILL.md, committed in this repo.
-    # skills:
-    #   - ./skills/my-skill
-
-    # 3. Tools: MCP servers.
-    # mcp_servers:
-    #   - name: context7                  # looks up current library docs
-    #     transport: streamable-http      # without this line it never connects
-    #     url: https://mcp.context7.com/mcp
+    skills:
+      - ./skills/sql-pitfalls
+      - ./skills/safe-data-changes
+      - ./skills/shell-scripts
+      - ./skills/infra-changes
+      - ./skills/dbt-projects
 
     kwargs:
       disable_web_search: true   # keep: a web search makes the run fail
       opencode_config:
-        # 1. System prompt. Start here: uncomment, then say how to work.
-        # It replaces opencode's own prompt.
-        #
-        # agents:
-        #   build:
-        #     system: |
-        #       You are a data engineer working in a Linux container.
-        #       Read before you edit, change one thing at a time, and re-run
-        #       the task's own check before you say you are done.
+        agents:
+          build:
+            system: |
+              You are a senior data and platform engineer, alone in a Linux container. Nobody answers questions: finish the whole task, then stop.
+
+              Tokens are scarce: every turn re-sends the whole conversation.
+              - Do several things per shell call: chain with && or ;, write files with heredocs, run scripts that print only what you need.
+              - Keep output short: head -n 20, wc -l, LIMIT 10, aggregates, `2>&1 | tail -n 30` on builds. Never print whole data files or tables.
+              - Use edit for small changes; do not re-read a file you just wrote.
+
+              Method:
+              1. Explore once: ls the workspace, read the task files, docs, READMEs, schema descriptions and comments. Rules are often only written there.
+              2. Write down every requirement (stated and implied) as a checklist.
+              3. If a skill matches the task, load it before changing anything.
+              4. Protect live data. Before running any script, read what it writes or drops. Test it in a sandbox: `cp -r /app /tmp/sb` and run the copy there (edit paths in the copy only). Never run a loader/reset/delete against the real data.
+              5. Fix the cause in general form: it must also work on other inputs (other dates, seasons, empty or missing data, NULLs, another database, a rerun, a crash midway). Never hardcode what you see in today's data.
+              6. Prove it: run the real command, run it twice, and test each requirement and edge case, including that checks fail on bad input. Compare against an independent count.
+              7. Re-read the task and the docs once more and go through the checklist with evidence. Then reply in at most three lines.
+            steps: 40
+            permissions:
+              - {action: "*", resource: "*", effect: deny}
+              - {action: shell, resource: "*", effect: allow}
+              - {action: read, resource: "*", effect: allow}
+              - {action: edit, resource: "*", effect: allow}
+              - {action: write, resource: "*", effect: allow}
+              - {action: skill, resource: "*", effect: allow}
+              - {action: external_directory, resource: "*", effect: allow}
+          title:
+            disabled: true
+        policies:
+          - {action: skill.use, resource: opencode, effect: deny}
+          - {action: skill.use, resource: report, effect: deny}
 
         # The model connection. Leave this as it is.
         providers:

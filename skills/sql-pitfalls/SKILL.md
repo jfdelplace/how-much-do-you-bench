@@ -1,0 +1,18 @@
+---
+name: sql-pitfalls
+description: Use when writing or fixing SQL (DuckDB, dbt models, reports) - joins, dates, NULLs, history/validity tables, aggregations.
+---
+Check each of these against the query; each one silently gives plausible wrong numbers:
+
+- `x NOT IN (subquery)` is never true if the subquery has a NULL. Use `NOT EXISTS`.
+- `month(d)`/`extract(month)` drops the year. Group by `date_trunc('month', d)` or `strftime(d, '%Y-%m')`.
+- `count(col)` skips NULLs, `count(*)` does not. `sum` of nothing is NULL: `coalesce(sum(x), 0)`.
+- NULL in `=`, `<>`, `IN`, `CASE` comparisons is unknown, not false. Filters like `country <> 'BE'` drop NULL countries.
+- Joins multiply rows: before joining, check the right side is unique on the join key (`select key, count(*) ... having count(*) > 1`).
+- Validity / price / SCD tables: use a half-open range `valid_from <= d AND d < next_from`. Compute `next_from` with `lead(valid_from) over (partition by key order by valid_from)` instead of trusting a stored `valid_to` (it can be NULL or not closed). `BETWEEN` is inclusive on both ends: a change day matches twice.
+- Timestamps: know the zone of the stored value. Convert per row to the local zone of the entity (`(ts AT TIME ZONE 'UTC') AT TIME ZONE tz` / timezone(), or Python `zoneinfo`), never a fixed hour offset: DST changes it twice a year.
+- Dedup to "latest per key": `qualify row_number() over (partition by key order by updated desc, tiebreak) = 1`.
+- Incremental loads: the watermark must be a property of the load (ingested_at / batch), not of the business row (updated_at), or late rows are skipped.
+- Rounding money: round once at the end; compare to the cent.
+
+Verify: compute the expected number a second, independent way (e.g. a plain Python/SQL count on the raw rows) and compare. Check row counts before/after each join. Build tiny edge-case rows (NULL key, boundary day, duplicate) in a temp table or a copy of the db and check them.

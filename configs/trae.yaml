@@ -1,0 +1,3 @@
+agents:
+  - name: trae-agent
+    model_name: openai/gemma
