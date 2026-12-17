@@ -4,15 +4,25 @@ description: Use for git repositories - removing secrets or big files from histo
 ---
 A secret often survives where `git log` cannot see it: unreachable/dangling objects (after an amend, rebase or filter), reflog, stash, `refs/original`, notes, tag messages, ORIG_HEAD/FETCH_HEAD, packed-refs, a token in a remote URL in `.git/config`. Never conclude "clean" from `git log --all` alone.
 
-Find it everywhere (one call):
+Find, recover, scrub (adapt once; PATTERN = the secret format, e.g. `secret\[|db_password|sk_live_`):
 ```bash
-cd REPO; git status --short; git branch -a; git tag -n; git stash list; git remote -v; git for-each-ref
-git fsck --unreachable --no-reflogs 2>/dev/null | head          # dangling commits/blobs
-git cat-file --batch-all-objects --batch | grep -a -n -iE 'key|secret|token|passw|sk_|AKIA' | head -20
-git log -g --all -p 2>/dev/null | grep -nE 'PATTERN' | head                  # reflog history
+cd REPO
+git for-each-ref; git stash list; git notes list 2>/dev/null; git remote -v; git reflog --all | head -20
+git fsck --unreachable --no-reflogs 2>/dev/null | awk '$2~/^(commit|blob|tag)$/{print $3}' |
+  while read s; do git cat-file -p $s | grep -a --label=$s -HnE 'PATTERN'; done        # unreachable objects
+git log -g --all -p | grep -nE 'PATTERN' | head; git log --all -p | grep -nE 'PATTERN' | head
+grep -rIlE 'PATTERN' . ; # also decode candidates: files like *.enc/*.b64/"encrypted" -> base64 -d
 ```
-- To RECOVER a lost secret: `git show <dangling-sha>` (commit) or `git cat-file -p <sha>` (blob) from the fsck list, or the grep above; write exactly the value to the requested file.
-- If the secret is ONLY in unreachable objects (history already rewritten), scrubbing = drop those objects, keeping every reachable commit as is: delete refs/original, `git stash clear` if it holds it, `rm -f .git/ORIG_HEAD .git/FETCH_HEAD`, `git reflog expire --expire=now --expire-unreachable=now --all && git gc --prune=now --aggressive`, then `git fsck --unreachable` must list nothing holding it.
+- Never run `git fsck --lost-found` (it copies dangling objects into .git/lost-found).
+- RECOVER: write exactly the value: `printf '%s' 'VALUE' > /app/FILE` (no trailing newline unless asked; not a decoy or the base64 form).
+- SCRUB leftovers (after any rewrite, or when the secret is only in dangling objects; keep every legitimate commit):
+```bash
+rm -rf .git/lost-found .git/refs/original .git/ORIG_HEAD .git/FETCH_HEAD .git/MERGE_HEAD .git/CHERRY_PICK_HEAD
+git stash clear; git for-each-ref --format='%(refname)' refs/notes refs/replace | xargs -r -n1 git update-ref -d
+git reflog expire --expire=now --expire-unreachable=now --all && git gc --prune=now --aggressive
+```
+  A token in a remote URL: `git remote set-url origin <url without it>`. Working-tree files: replace the value too (or the exact placeholder the task gives).
+- VERIFY, all must print nothing/0: `grep -rlaE 'VALUE|PATTERN' .git`; `git cat-file --batch-all-objects --batch | grep -acE 'VALUE|PATTERN'`; `git log --all -p | grep -c 'VALUE'`; `git fsck --unreachable --no-reflogs`. Then `git fsck` OK, `git branch -a; git tag` unchanged, same commit count/messages.
 
 Removing a secret from reachable history. Work in few, big steps; adapt this script once rather than probing:
 
